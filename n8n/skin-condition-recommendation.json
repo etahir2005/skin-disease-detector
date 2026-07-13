@@ -1,0 +1,215 @@
+{
+  "name": "Skin Disease Recommendation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "skin-recommend",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -528,
+        -96
+      ],
+      "id": "2c493406-3d92-4ca4-bd79-4702ad7b80ed",
+      "name": "Webhook",
+      "webhookId": "e36bfe1f-70c4-4eba-941c-0e41fb731e9d"
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "list",
+          "value": "skin-disease"
+        },
+        "prompt": "={{ $json.body.condition }}",
+        "topK": 5,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -368,
+        -96
+      ],
+      "id": "5a3bb26e-085b-411a-974f-cf5b46f23698",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "jKvPSukWZWIh9rJd",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "BAAI/bge-base-en-v1.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsHuggingFaceInference",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        80
+      ],
+      "id": "8b9899f1-eef0-4ac8-8282-6fb1b9caa173",
+      "name": "Embeddings HuggingFace Inference",
+      "credentials": {
+        "huggingFaceApi": {
+          "id": "tPSIC6LpPyI25ytw",
+          "name": "Hugging Face account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst context = items\n  .map(item =>\n    item.json.pageContent ||\n    item.json.text ||\n    item.json.document ||\n    ''\n  )\n  .filter(t => t.length > 10)\n  .join('\\n\\n---\\n\\n');\n\nconst condition = $('Webhook').first().json.body.condition;\nconst language  = $('Webhook').first().json.body.language || 'English';\n\nreturn [{ json: { context, condition, language } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        -96
+      ],
+      "id": "13a3d39b-5c82-4a4f-9566-cef763f57cf0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a helpful medical information assistant for users in Pakistan\nwith limited access to dermatologists.\n\nA skin condition classifier identified: {{ $json.condition }}\n\nRelevant medical information from DermNet NZ:\n{{ $json.context }}\n\nWrite a treatment recommendation for {{ $json.condition }} in {{ $json.language }}.\n\nRules:\n- Use plain, simple language\n- Structure as three sections:\n  1. What is this? (1-2 sentences)\n  2. What can you do? (3-4 bullet points)\n  3. When to see a doctor? (1-2 sentences)\n- Under 200 words total\n- Remind the user this is not a diagnosis\n- If condition is Normal, reassure the user their skin looks healthy",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        48,
+        -96
+      ],
+      "id": "78ded70c-3dcf-4881-aedc-52c095745660",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        48,
+        64
+      ],
+      "id": "c32dc9cd-ca66-46c6-bc28-976bca0261ee",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "SevZjMRWTY8Y8FmW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ recommendation: $json.text }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        320,
+        -96
+      ],
+      "id": "9c5584ad-4f2e-49bf-86fc-fd5f3958b8f0",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings HuggingFace Inference": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "5f51a672-e3ad-4493-b4f3-a3bc6e0cc6f9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b77a0544f2d195320fdb8d897860799d9e467757e9689fb62399927413d3d325"
+  },
+  "nodeGroups": [],
+  "id": "RoNCxSTrSQT9kfzX",
+  "tags": []
+}
