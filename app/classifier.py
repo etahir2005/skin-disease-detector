@@ -24,7 +24,6 @@ from ultralytics import YOLO
 
 from app.config import LOW_CONFIDENCE_THRESHOLD, MODEL_PATH
 
-
 # ── Model loading ─────────────────────────────────────────────────────────────
 
 

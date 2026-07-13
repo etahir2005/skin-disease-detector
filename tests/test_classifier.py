@@ -11,7 +11,6 @@ from PIL import Image
 
 from app.config import LOW_CONFIDENCE_THRESHOLD
 
-
 # ── Test helpers ──────────────────────────────────────────────────────────────
 
 

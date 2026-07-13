@@ -14,7 +14,11 @@ from app.config import (
 
 
 def test_thresholds_are_in_valid_range():
-    for threshold in [LOW_CONFIDENCE_THRESHOLD, MODERATE_CONFIDENCE_THRESHOLD, HIGH_CONFIDENCE_THRESHOLD]:
+    for threshold in [
+        LOW_CONFIDENCE_THRESHOLD,
+        MODERATE_CONFIDENCE_THRESHOLD,
+        HIGH_CONFIDENCE_THRESHOLD,
+    ]:
         assert 0 < threshold < 1, f"{threshold} must be between 0 and 1 exclusive"
 
 
