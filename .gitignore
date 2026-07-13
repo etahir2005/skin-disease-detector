@@ -1,6 +1,47 @@
+# Virtual environment
 venv/
+.venv/
+
+# Environment variables 
 .env
-__pycache__/
+
+# Python cache
+**/__pycache__/
 *.pyc
+*.pyo
+*.pyd
+
+# Build and distribution
+*.egg-info/
+dist/
+build/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Type checking and linting
+.mypy_cache/
+.ruff_cache/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Model weights — download separately, see model/README.md
 model/best.pt
+model/weights/best.pt
+
+# Project guide
+GUIDE.md
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Streamlit
+.streamlit/secrets.toml
