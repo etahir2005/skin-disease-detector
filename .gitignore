@@ -33,8 +33,12 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Model weights
+# Model weights — download separately, see model/README.md
+model/best.pt
 model/weights/best.pt
+
+# Project guide
+GUIDE.md
 
 # Jupyter checkpoints
 .ipynb_checkpoints/
