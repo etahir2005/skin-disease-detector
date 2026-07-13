@@ -1,0 +1,13 @@
+# Python 3.10+ required
+# Install: pip install -r requirements.txt && pip install -e .
+
+streamlit>=1.35.0
+ultralytics>=8.0.0
+Pillow>=10.0.0
+python-dotenv>=1.0.0
+requests>=2.31.0
+filetype>=1.2.0
+
+# Development
+pytest>=8.0.0
+ruff>=0.4.0
