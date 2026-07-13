@@ -2,17 +2,15 @@
 main.py — Streamlit web application for skin condition classification.
 
 Entry point for the Skin Condition Classifier. Handles image upload,
-validates file content, invokes the YOLOv8 classifier, and displays
-results with a placeholder for treatment recommendations.
-
-Treatment recommendations are wired to the n8n RAG pipeline in the
-feature/n8n-integration branch.
+validates file content, invokes the YOLOv8 classifier, displays results,
+and fetches treatment recommendations from the n8n RAG pipeline.
 
 Run:
     streamlit run main.py
 """
 
 import filetype
+import requests
 import streamlit as st
 
 from app.classifier import classify_skin_condition, load_image
@@ -20,6 +18,8 @@ from app.config import (
     HIGH_CONFIDENCE_THRESHOLD,
     MAX_UPLOAD_SIZE_MB,
     MODERATE_CONFIDENCE_THRESHOLD,
+    N8N_TIMEOUT_SECONDS,
+    N8N_WEBHOOK_URL,
     SUPPORTED_IMAGE_FORMATS,
     SUPPORTED_LANGUAGES,
     SUPPORTED_MIME_TYPES,
@@ -141,18 +141,59 @@ def render_top5(result: dict) -> None:
         st.write(f"{i + 1}. **{pred['condition']}** — {pred['confidence']}%")
 
 
-def render_recommendation() -> None:
-    """Render the treatment recommendation placeholder.
+def fetch_recommendation(condition: str, language: str) -> str | None:
+    """Fetch a treatment recommendation from the n8n RAG webhook.
 
-    The full implementation (Pinecone + Gemini via n8n webhook) is
-    added in the feature/n8n-integration branch.
+    POSTs the classified condition and preferred language to the n8n
+    Skin Condition Recommendation workflow (Pinecone + Gemini). Returns
+    None on any network or response failure so the UI degrades gracefully.
+
+    Args:
+        condition: Classified skin condition name (e.g. 'Acne').
+        language: User's preferred language ('English' or 'Urdu').
+
+    Returns:
+        Recommendation text if the webhook responds successfully, else None.
+    """
+    try:
+        response = requests.post(
+            N8N_WEBHOOK_URL,
+            json={"condition": condition, "language": language},
+            timeout=N8N_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        return response.json().get("recommendation") or None
+    except requests.exceptions.ConnectionError:
+        return None  # n8n not running
+    except requests.exceptions.Timeout:
+        return None  # n8n took too long
+    except Exception:
+        return None  # any other failure — degrade gracefully
+
+
+def render_recommendation(condition: str, language: str) -> None:
+    """Render the treatment recommendation section.
+
+    Calls fetch_recommendation() and displays the Gemini-generated text.
+    Falls back to a placeholder message if n8n is unavailable.
+
+    Args:
+        condition: Classified skin condition name.
+        language: User's preferred language ('English' or 'Urdu').
     """
     st.divider()
     st.subheader("Treatment Recommendation")
-    st.info(
-        "🔄 Treatment recommendations coming soon — "
-        "integration with knowledge base in progress."
-    )
+
+    with st.spinner("Fetching recommendation..."):
+        recommendation = fetch_recommendation(condition, language)
+
+    if recommendation:
+        st.markdown(recommendation)
+    else:
+        st.info(
+            "🔄 Could not reach the recommendation engine. "
+            "Make sure n8n is running at localhost:5678."
+        )
 
 
 def render_disclaimer() -> None:
@@ -173,14 +214,13 @@ def main() -> None:
 
     1. Render header and language selector.
     2. Accept and validate the image upload.
-    3. Decode the image once — the PIL Image is shared between the
-       display column and the classifier (no double decode).
+    3. Decode the image once — shared between display and classifier.
     4. Run classification and render results side-by-side.
-    5. Show top 5 and recommendation for non-normal, confident results.
+    5. Show top 5 and fetch recommendation from n8n for actionable results.
     6. Render the medical disclaimer.
     """
     render_header()
-    language = render_language_selector()  # noqa: F841 — used in n8n branch
+    language = render_language_selector()
 
     st.divider()
 
@@ -219,7 +259,7 @@ def main() -> None:
 
     if not result["is_low_confidence"] and result["condition"] != "Normal":
         render_top5(result)
-        render_recommendation()
+        render_recommendation(result["condition"], language)
 
     render_disclaimer()
 
