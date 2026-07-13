@@ -9,6 +9,8 @@ Run:
     streamlit run main.py
 """
 
+import logging
+
 import filetype
 import requests
 import streamlit as st
@@ -24,6 +26,8 @@ from app.config import (
     SUPPORTED_LANGUAGES,
     SUPPORTED_MIME_TYPES,
 )
+
+logger = logging.getLogger(__name__)
 
 st.set_page_config(
     page_title="Skin Condition Classifier",
@@ -168,7 +172,8 @@ def fetch_recommendation(condition: str, language: str) -> str | None:
     except requests.exceptions.Timeout:
         return None  # n8n took too long
     except Exception:
-        return None  # any other failure — degrade gracefully
+        logger.exception("Unexpected error fetching recommendation from n8n")
+        return None
 
 
 def render_recommendation(condition: str, language: str) -> None:
